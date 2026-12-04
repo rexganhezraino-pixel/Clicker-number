@@ -1,0 +1,348 @@
+name: Build APK Game Tebak Angka 🎮
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil kode dari repo 📥
+        uses: actions/checkout@v4
+
+      - name: Buat game HTML otomatis 🪄
+        run: |
+          cat > index.html << 'GAME_EOF'
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Tebak Angka 🗿 — Rigan Edition</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI','Poppins',Arial,sans-serif; }
+  body {
+    min-height:100vh;
+    background: linear-gradient(135deg,#dff1ff 0%,#f3e8ff 45%,#dcfce7 100%);
+    display:flex; align-items:center; justify-content:center;
+    padding:16px; color:#1e293b;
+  }
+  .glass {
+    background: rgba(255,255,255,0.6);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1.5px solid rgba(255,255,255,0.95);
+    border-radius: 28px;
+    box-shadow: 0 12px 40px rgba(80,80,180,0.18);
+  }
+  .app { width:100%; max-width:430px; padding:26px; }
+  h1 {
+    font-size:26px; font-weight:900; text-align:center;
+    letter-spacing:0.5px; margin-bottom:4px;
+    background:linear-gradient(135deg,#4f6ef7,#a855f7);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+  }
+  .subtitle { text-align:center; font-size:13px; font-weight:600; opacity:0.65; margin-bottom:18px; }
+  .stats { display:flex; gap:8px; margin-bottom:18px; }
+  .stat {
+    flex:1; text-align:center; padding:12px 4px;
+    background: rgba(255,255,255,0.55);
+    border:1.5px solid rgba(255,255,255,0.95);
+    border-radius:18px;
+    box-shadow:0 4px 14px rgba(80,80,180,0.08);
+  }
+  .stat .val { font-size:20px; font-weight:900; }
+  .stat .lbl { font-size:11px; font-weight:700; opacity:0.55; text-transform:uppercase; letter-spacing:0.5px; }
+  .levelbar {
+    height:10px; border-radius:99px; overflow:hidden;
+    background:rgba(255,255,255,0.6); margin-bottom:16px;
+    border:1px solid rgba(255,255,255,0.9);
+  }
+  .levelbar .fill {
+    height:100%; width:0%;
+    background:linear-gradient(90deg,#38bdf8,#a855f7);
+    border-radius:99px; transition:width .5s ease;
+  }
+  .info { text-align:center; font-size:16px; font-weight:800; margin-bottom:6px; }
+  .range { text-align:center; font-size:13px; font-weight:700; opacity:0.6; margin-bottom:14px; }
+  input[type=number] {
+    width:100%; padding:16px; font-size:24px; font-weight:900; text-align:center;
+    border:2px solid rgba(255,255,255,0.95); border-radius:18px; outline:none;
+    background:rgba(255,255,255,0.75); color:#1e293b; margin-bottom:12px;
+    box-shadow:inset 0 2px 8px rgba(80,80,180,0.06);
+  }
+  input[type=number]:focus { border-color:#8f6aff; }
+  .btn {
+    width:100%; padding:16px; font-size:17px; font-weight:900; letter-spacing:0.5px;
+    border:none; border-radius:18px; cursor:pointer;
+    background:linear-gradient(135deg,#5b7cfa,#9b5bff);
+    color:white; box-shadow:0 6px 20px rgba(110,100,255,0.45);
+    transition:transform .1s, box-shadow .2s;
+  }
+  .btn:active { transform:scale(0.96); }
+  .btn.secondary {
+    background:rgba(255,255,255,0.65); color:#1e293b;
+    box-shadow:none; border:1.5px solid rgba(255,255,255,0.95); font-weight:800;
+  }
+  .msg {
+    text-align:center; min-height:26px; font-size:16px; font-weight:900; margin:12px 0 4px;
+    animation:pop .3s ease;
+  }
+  @keyframes pop { 0%{transform:scale(0.7);opacity:0;} 100%{transform:scale(1);opacity:1;} }
+  .tries { text-align:center; font-size:12px; font-weight:700; opacity:0.6; margin-bottom:8px; }
+  .hint-box { text-align:center; font-size:13px; font-weight:800; color:#7c3aed; margin:6px 0; min-height:18px; }
+  .history { font-size:11px; font-weight:700; opacity:0.55; text-align:center; margin-top:6px; min-height:16px; }
+  .shop { margin-top:20px; }
+  .shop h2 {
+    font-size:16px; font-weight:900; margin-bottom:10px; text-align:center;
+    letter-spacing:0.5px;
+  }
+  .shop-item {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:14px; margin-bottom:10px;
+    background:rgba(255,255,255,0.55);
+    border:1.5px solid rgba(255,255,255,0.95);
+    border-radius:18px;
+    box-shadow:0 4px 14px rgba(80,80,180,0.07);
+  }
+  .shop-item .name { font-size:14px; font-weight:900; }
+  .shop-item .desc { font-size:11px; font-weight:600; opacity:0.6; }
+  .shop-item button {
+    padding:10px 18px; border:none; border-radius:14px;
+    background:linear-gradient(135deg,#22c55e,#0ea5e9);
+    color:white; font-weight:900; font-size:13px; cursor:pointer;
+    box-shadow:0 4px 12px rgba(34,197,94,0.35);
+    transition:transform .1s;
+  }
+  .shop-item button:active { transform:scale(0.94); }
+  .shop-item button:disabled { opacity:0.45; cursor:not-allowed; box-shadow:none; }
+  .overlay {
+    position:fixed; inset:0; display:flex; align-items:center; justify-content:center;
+    background:rgba(255,255,255,0.45); backdrop-filter:blur(10px);
+    z-index:10; padding:20px;
+  }
+  .overlay .glass { padding:34px 28px; text-align:center; max-width:320px; animation:pop .35s ease; }
+  .overlay h2 { font-size:24px; font-weight:900; margin-bottom:10px; }
+  .overlay p { font-size:14px; font-weight:700; margin-bottom:18px; opacity:0.8; }
+  .emoji-big { font-size:52px; margin-bottom:8px; animation:bounce .8s ease infinite alternate; }
+  @keyframes bounce { from{transform:translateY(0);} to{transform:translateY(-10px);} }
+  .hidden { display:none; }
+  .confetti {
+    position:fixed; top:-20px; font-size:22px; z-index:9;
+    animation:fall 2.2s linear forwards; pointer-events:none;
+  }
+  @keyframes fall { to { transform:translateY(110vh) rotate(360deg); opacity:0.3; } }
+</style>
+</head>
+<body>
+<div class="app glass">
+  <h1>🎮 TEBAK ANGKA</h1>
+  <p class="subtitle">Rigan Hazriano Edition 🗿</p>
+
+  <div class="stats">
+    <div class="stat"><div class="val" id="level">1</div><div class="lbl">Level</div></div>
+    <div class="stat"><div class="val" id="coins">0</div><div class="lbl">🪙 Koin</div></div>
+    <div class="stat"><div class="val" id="xp">0</div><div class="lbl">XP</div></div>
+  </div>
+  <div class="levelbar"><div class="fill" id="xpFill"></div></div>
+
+  <div class="info" id="info">Tebak angka dari 1 - 10</div>
+  <div class="range">🎯 Sisa percobaan: <span id="tries">5</span></div>
+
+  <input type="number" id="guess" placeholder="Masukkan angka..." min="1">
+  <button class="btn" onclick="tebak()">TEBAK! 🎯</button>
+  <div class="msg" id="msg"></div>
+  <div class="hint-box" id="hintBox"></div>
+  <div class="history" id="history"></div>
+
+  <div class="shop">
+    <h2>🛒 TOKO UPGRADE</h2>
+    <div class="shop-item">
+      <div><div class="name">🔍 Petunjuk Panah</div><div class="desc">Petunjuk arah angka rahasia — 15🪙</div></div>
+      <button onclick="beliHint()" id="btnHint">BELI</button>
+    </div>
+    <div class="shop-item">
+      <div><div class="name">❤️ Percobaan Ekstra</div><div class="desc">+1 percobaan level ini — 20🪙</div></div>
+      <button onclick="beliTry()" id="btnTry">BELI</button>
+    </div>
+    <div class="shop-item">
+      <div><div class="name">💰 Koin Booster</div><div class="desc">Koin menang x2 permanen — 50🪙</div></div>
+      <button onclick="beliBooster()" id="btnBooster">BELI</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay hidden" id="levelupPopup">
+  <div class="glass">
+    <div class="emoji-big">🏆</div>
+    <h2>LEVEL UP!</h2>
+    <p id="levelupText"></p>
+    <button class="btn" onclick="lanjutLevel()">LANJUT LEVEL 🚀</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="gameoverPopup">
+  <div class="glass">
+    <div class="emoji-big">💀</div>
+    <h2>GAME OVER</h2>
+    <p id="gameoverText"></p>
+    <button class="btn secondary" onclick="ulangLevel()">COBA LAGI 🔄</button>
+  </div>
+</div>
+
+<script>
+let state = {
+  level: 1, coins: 0, xp: 0, booster: false,
+  angka: 0, tries: 5, maxTries: 5,
+  min: 1, max: 10, riwayat: []
+};
+
+function save() { localStorage.setItem("tebakAngkaRigan", JSON.stringify({
+  level:state.level, coins:state.coins, xp:state.xp, booster:state.booster })); }
+function load() {
+  const d = localStorage.getItem("tebakAngkaRigan");
+  if (d) { const p = JSON.parse(d);
+    state.level=p.level; state.coins=p.coins; state.xp=p.xp; state.booster=p.booster; }
+}
+
+function confetti() {
+  const emo = ["🎉","✨","🪙","🗿","⭐"];
+  for (let i = 0; i < 18; i++) {
+    const c = document.createElement("div");
+    c.className = "confetti";
+    c.textContent = emo[Math.floor(Math.random()*emo.length)];
+    c.style.left = Math.random()*100 + "vw";
+    c.style.animationDelay = Math.random()*0.6 + "s";
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3000);
+  }
+}
+
+function mulaiLevel() {
+  state.min = 1;
+  state.max = 10 + (state.level - 1) * 15;
+  state.maxTries = 5 + Math.floor(state.level / 3);
+  state.tries = state.maxTries;
+  state.angka = Math.floor(Math.random() * (state.max - state.min + 1)) + state.min;
+  state.riwayat = [];
+  document.getElementById("info").textContent = "Tebak angka dari " + state.min + " - " + state.max;
+  document.getElementById("msg").textContent = "";
+  document.getElementById("hintBox").textContent = "";
+  document.getElementById("history").textContent = "";
+  updateUI();
+}
+
+function updateUI() {
+  document.getElementById("level").textContent = state.level;
+  document.getElementById("coins").textContent = state.coins;
+  document.getElementById("xp").textContent = state.xp;
+  document.getElementById("tries").textContent = state.tries;
+  const xpNext = (state.level) * 100;
+  const xpPrev = (state.level - 1) * 100;
+  const pct = Math.min(100, Math.max(0, ((state.xp - xpPrev) / (xpNext - xpPrev)) * 100));
+  document.getElementById("xpFill").style.width = pct + "%";
+  document.getElementById("btnBooster").disabled = state.booster;
+  document.getElementById("btnBooster").textContent = state.booster ? "✓ PUNYA" : "BELI";
+  document.getElementById("history").textContent = state.riwayat.length ?
+    "Tebakanmu: " + state.riwayat.join(", ") : "";
+}
+
+function tebak() {
+  const input = document.getElementById("guess");
+  const tebakan = parseInt(input.value);
+  const msg = document.getElementById("msg");
+  if (isNaN(tebakan) || tebakan < state.min || tebakan > state.max) {
+    msg.textContent = "⚠️ Masukkan angka " + state.min + " sampai " + state.max + "!";
+    return;
+  }
+  input.value = "";
+  state.riwayat.push(tebakan);
+  if (tebakan === state.angka) { menang(); return; }
+  state.tries--;
+  if (state.tries <= 0) { kalah(); return; }
+  msg.textContent = tebakan < state.angka ? "📉 TERLALU KECIL!" : "📈 TERLALU BESAR!";
+  updateUI();
+}
+
+function menang() {
+  const hadiah = (20 + state.level * 10) * (state.booster ? 2 : 1);
+  state.coins += hadiah;
+  state.xp += 25 + state.level * 5;
+  save();
+  confetti();
+  document.getElementById("msg").textContent = "🎉 BENAR! +" + hadiah + " 🪙";
+  document.getElementById("levelupText").textContent =
+    "Angkanya " + state.angka + "! Kamu dapat " + hadiah + " koin & naik ke Level " + (state.level+1) + "!";
+  document.getElementById("levelupPopup").classList.remove("hidden");
+  updateUI();
+}
+
+function kalah() {
+  save();
+  document.getElementById("gameoverText").textContent =
+    "Angkanya " + state.angka + ". Tenang, koin & level kamu aman 🗿";
+  document.getElementById("gameoverPopup").classList.remove("hidden");
+}
+
+function lanjutLevel() {
+  state.level++;
+  save();
+  document.getElementById("levelupPopup").classList.add("hidden");
+  mulaiLevel();
+}
+
+function ulangLevel() {
+  document.getElementById("gameoverPopup").classList.add("hidden");
+  mulaiLevel();
+}
+
+function beliHint() {
+  if (state.coins < 15) return alert("Koin kurang! 🪙");
+  state.coins -= 15;
+  const dekat = Math.abs(state.angka - state.min) < Math.abs(state.max - state.angka);
+  document.getElementById("hintBox").textContent =
+    "🔍 Petunjuk: angkanya lebih dekat ke " + (dekat ? state.min : state.max);
+  updateUI();
+}
+
+function beliTry() {
+  if (state.coins < 20) return alert("Koin kurang! 🪙");
+  state.coins -= 20;
+  state.tries++;
+  updateUI();
+}
+
+function beliBooster() {
+  if (state.coins < 50) return alert("Koin kurang! 🪙");
+  state.coins -= 50;
+  state.booster = true;
+  save();
+  updateUI();
+}
+
+document.getElementById("guess").addEventListener("keyup", e => {
+  if (e.key === "Enter") tebak();
+});
+
+load();
+mulaiLevel();
+</script>
+</body>
+</html>
+GAME_EOF
+
+      - name: Ubah HTML jadi APK 📱
+        uses: darkshredder/web-to-app-action@main
+        with:
+          build-folder-path: "."
+          app-name: "Tebak Angka Rigan"
+          output-folder-path: "apk"
+
+      - name: Upload APK 📤
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-tebak-angka
+          path: apk/*.apk
