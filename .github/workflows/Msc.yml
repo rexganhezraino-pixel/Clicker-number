@@ -1,0 +1,369 @@
+name: Build APK Rigan Music
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ambil kode
+        uses: actions/checkout@v4
+
+      - name: Pasang Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Pasang Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Buat aplikasi musik
+        run: |
+          mkdir -p www
+          cat > www/index.html << 'GAME_EOF'
+          <!DOCTYPE html>
+          <html lang="id">
+          <head>
+          <meta charset="UTF-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+          <title>Rigan Music</title>
+          <style>
+          *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:'Segoe UI','Poppins',Arial,sans-serif}
+          :root{--ink:#1e293b;--a:#5b7cfa;--b:#a855f7;--c:#ec4899}
+          body{min-height:100vh;color:var(--ink);background:linear-gradient(135deg,#dff1ff 0%,#f3e8ff 50%,#ffe4f1 100%);overflow-x:hidden}
+          .blob{position:fixed;border-radius:50%;filter:blur(60px);opacity:.55;z-index:0;animation:float 14s ease-in-out infinite alternate}
+          .b1{width:260px;height:260px;background:#93c5fd;top:-60px;left:-60px}
+          .b2{width:300px;height:300px;background:#f0abfc;bottom:80px;right:-90px;animation-delay:-5s}
+          .b3{width:220px;height:220px;background:#fda4af;top:40%;left:-80px;animation-delay:-9s}
+          @keyframes float{to{transform:translate(40px,-50px) scale(1.15)}}
+          .glass{background:rgba(255,255,255,.58);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px);border:1.5px solid rgba(255,255,255,.95);box-shadow:0 10px 36px rgba(100,80,200,.16)}
+          .wrap{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:18px 16px 210px}
+          header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+          h1{font-size:28px;font-weight:900;letter-spacing:.5px;background:linear-gradient(135deg,var(--a),var(--b),var(--c));-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+          .sub{font-size:12px;font-weight:700;opacity:.55}
+          .search{display:flex;gap:8px;padding:8px;border-radius:22px;margin-bottom:12px}
+          .search input{flex:1;border:none;outline:none;background:rgba(255,255,255,.75);border-radius:16px;padding:13px 16px;font-size:15px;font-weight:700;color:var(--ink)}
+          .search button{border:none;border-radius:16px;padding:0 18px;font-size:18px;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 5px 16px rgba(110,100,255,.4)}
+          .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 12px;scrollbar-width:none}
+          .chips::-webkit-scrollbar{display:none}
+          .chip{flex:none;padding:9px 16px;border-radius:99px;font-size:13px;font-weight:900;cursor:pointer;background:rgba(255,255,255,.6);border:1.5px solid rgba(255,255,255,.95);transition:.2s}
+          .chip.on{color:#fff;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 5px 14px rgba(110,100,255,.4)}
+          h2{font-size:17px;font-weight:900;margin:6px 2px 10px}
+          .item{display:flex;align-items:center;gap:12px;padding:10px;border-radius:20px;margin-bottom:10px;cursor:pointer;transition:transform .12s}
+          .item:active{transform:scale(.97)}
+          .item.now{border-color:var(--b);box-shadow:0 8px 26px rgba(168,85,247,.3)}
+          .cover{flex:none;width:56px;height:56px;border-radius:16px;background:linear-gradient(135deg,#a5b4fc,#f0abfc);background-size:cover;background-position:center;display:flex;align-items:center;justify-content:center;font-size:22px;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+          .meta{flex:1;min-width:0}
+          .t{font-size:15px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+          .a{font-size:12px;font-weight:700;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+          .dur{font-size:11px;font-weight:800;opacity:.5}
+          .heart{flex:none;border:none;background:none;font-size:22px;cursor:pointer;padding:6px}
+          .empty,.loading{text-align:center;font-weight:800;opacity:.6;padding:30px 10px}
+          .mini{position:fixed;left:12px;right:12px;bottom:78px;z-index:5;max-width:456px;margin:0 auto;border-radius:24px;padding:10px 12px;display:none;align-items:center;gap:10px;cursor:pointer}
+          .mini.show{display:flex}
+          .mini .cover{width:46px;height:46px;border-radius:14px}
+          .mini button{flex:none;border:none;border-radius:50%;width:42px;height:42px;font-size:18px;color:#fff;cursor:pointer;background:linear-gradient(135deg,var(--a),var(--b))}
+          .mbar{position:absolute;left:16px;right:16px;bottom:4px;height:3px;border-radius:9px;background:rgba(0,0,0,.08);overflow:hidden}
+          .mbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--a),var(--c))}
+          nav{position:fixed;left:12px;right:12px;bottom:12px;z-index:6;max-width:456px;margin:0 auto;border-radius:26px;display:flex;padding:8px}
+          nav button{flex:1;border:none;background:none;padding:10px;border-radius:20px;font-size:14px;font-weight:900;color:var(--ink);opacity:.55;cursor:pointer}
+          nav button.on{opacity:1;background:linear-gradient(135deg,rgba(91,124,250,.2),rgba(168,85,247,.2))}
+          .full{position:fixed;inset:0;z-index:20;display:none;flex-direction:column;align-items:center;padding:24px 26px 30px;background:linear-gradient(160deg,rgba(223,241,255,.96),rgba(243,232,255,.96),rgba(255,228,241,.96));backdrop-filter:blur(20px)}
+          .full.show{display:flex;animation:up .3s ease}
+          @keyframes up{from{transform:translateY(60px);opacity:0}}
+          .close{align-self:flex-start;border:none;font-size:15px;font-weight:900;padding:10px 16px;border-radius:99px;cursor:pointer;color:var(--ink)}
+          .disc{width:min(72vw,300px);height:min(72vw,300px);border-radius:50%;margin:26px 0 22px;background:linear-gradient(135deg,#a5b4fc,#f0abfc);background-size:cover;background-position:center;border:6px solid rgba(255,255,255,.95);box-shadow:0 20px 50px rgba(120,80,220,.35);display:flex;align-items:center;justify-content:center;font-size:70px;animation:spin 18s linear infinite;animation-play-state:paused}
+          .disc.play{animation-play-state:running}
+          @keyframes spin{to{transform:rotate(360deg)}}
+          .ft{font-size:22px;font-weight:900;text-align:center;max-width:100%}
+          .fa{font-size:14px;font-weight:800;opacity:.6;margin:4px 0 18px;text-align:center}
+          .seek{width:100%}
+          input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:8px;border-radius:99px;background:rgba(0,0,0,.1);outline:none}
+          input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--a),var(--b));border:3px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.25)}
+          .times{display:flex;justify-content:space-between;width:100%;font-size:12px;font-weight:800;opacity:.55;margin:6px 0 14px}
+          .ctrl{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:18px}
+          .ctrl button{border:none;border-radius:50%;width:54px;height:54px;font-size:22px;cursor:pointer;color:var(--ink);background:rgba(255,255,255,.75);border:1.5px solid #fff;box-shadow:0 5px 16px rgba(0,0,0,.1)}
+          .ctrl .big{width:76px;height:76px;font-size:30px;color:#fff;background:linear-gradient(135deg,var(--a),var(--b));box-shadow:0 10px 26px rgba(110,100,255,.5)}
+          .ctrl .on{background:linear-gradient(135deg,#c7d2fe,#f5d0fe)}
+          .vol{display:flex;align-items:center;gap:10px;width:100%;font-size:18px}
+          .toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);z-index:50;padding:12px 20px;border-radius:99px;font-size:13px;font-weight:900;display:none}
+          .toast.show{display:block;animation:up .25s ease}
+          </style>
+          </head>
+          <body>
+          <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+
+          <div class="wrap">
+            <header>
+              <div><h1>🎧 RIGAN MUSIC</h1><div class="sub">Lagu beneran, gratis, dari Audius 🗿</div></div>
+            </header>
+
+            <div id="pageHome">
+              <div class="search glass">
+                <input id="q" placeholder="Cari lagu atau artis..." enterkeyhint="search">
+                <button onclick="cari()">🔍</button>
+              </div>
+              <div class="chips" id="chips"></div>
+              <h2 id="judul">🔥 Lagi Trending</h2>
+              <div id="list"><div class="loading">Memuat lagu... 🎶</div></div>
+            </div>
+
+            <div id="pageFav" style="display:none">
+              <h2>❤️ Lagu Favorit</h2>
+              <div id="favList"></div>
+            </div>
+          </div>
+
+          <div class="mini glass" id="mini" onclick="bukaFull()">
+            <div class="cover" id="mCover">🎵</div>
+            <div class="meta"><div class="t" id="mT">-</div><div class="a" id="mA">-</div></div>
+            <button id="mBtn" onclick="event.stopPropagation();toggle()">▶</button>
+            <div class="mbar"><i id="mFill"></i></div>
+          </div>
+
+          <nav class="glass">
+            <button id="nHome" class="on" onclick="tab('home')">🏠 Jelajah</button>
+            <button id="nFav" onclick="tab('fav')">❤️ Favorit</button>
+          </nav>
+
+          <div class="full" id="full">
+            <button class="close glass" onclick="tutupFull()">⌄ Tutup</button>
+            <div class="disc" id="disc">🎵</div>
+            <div class="ft" id="fT">-</div>
+            <div class="fa" id="fA">-</div>
+            <div class="seek"><input type="range" id="seek" min="0" max="100" value="0" step="0.1"></div>
+            <div class="times"><span id="cur">0:00</span><span id="tot">0:00</span></div>
+            <div class="ctrl">
+              <button id="bShuf" onclick="toggleShuf()">🔀</button>
+              <button onclick="prev()">⏮</button>
+              <button class="big" id="bPlay" onclick="toggle()">▶</button>
+              <button onclick="next()">⏭</button>
+              <button id="bRep" onclick="toggleRep()">🔁</button>
+            </div>
+            <div class="vol"><span>🔈</span><input type="range" id="vol" min="0" max="1" step="0.01" value="1"><span>🔊</span></div>
+            <button class="heart" id="fHeart" onclick="favNow()" style="margin-top:10px;font-size:30px">🤍</button>
+          </div>
+
+          <div class="toast glass" id="toast"></div>
+          <audio id="au" preload="auto"></audio>
+
+          <script>
+          const APP = "RiganMusic";
+          const GENRES = ["Trending","Electronic","Hip-Hop/Rap","Pop","Rock","Lo-Fi","Ambient","Alternative"];
+          let HOST = null, genre = "Trending", queue = [], idx = -1, shuf = false, rep = false;
+          let favs = JSON.parse(localStorage.getItem("rmFavs") || "[]");
+          const au = document.getElementById("au");
+          const $ = id => document.getElementById(id);
+
+          function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+          function fmt(s){ s = Math.floor(s || 0); return Math.floor(s/60) + ":" + String(s%60).padStart(2,"0"); }
+          function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove("show"),2500); }
+
+          async function pickHost(){
+            try{
+              const r = await fetch("https://api.audius.co");
+              const j = await r.json();
+              const h = j.data || [];
+              HOST = h.length ? h[Math.floor(Math.random()*h.length)] : "https://discoveryprovider.audius.co";
+            }catch(e){ HOST = "https://discoveryprovider.audius.co"; }
+          }
+          async function api(path, params){
+            if(!HOST) await pickHost();
+            for(let i=0;i<3;i++){
+              try{
+                const u = new URL(HOST + "/v1" + path);
+                u.searchParams.set("app_name", APP);
+                Object.entries(params||{}).forEach(([k,v]) => u.searchParams.set(k,v));
+                const r = await fetch(u);
+                if(!r.ok) throw new Error(r.status);
+                return (await r.json()).data || [];
+              }catch(e){ await pickHost(); }
+            }
+            throw new Error("gagal");
+          }
+
+          function norm(t){
+            const art = t.artwork || {};
+            const cover = art["480x480"] || art["150x150"] || Object.values(art)[0] || "";
+            return { id:t.id, title:t.title, artist:(t.user && (t.user.name || t.user.handle)) || "Unknown", dur:t.duration || 0, cover:cover, ok:t.is_streamable !== false };
+          }
+          function streamUrl(t){ return HOST + "/v1/tracks/" + t.id + "/stream?app_name=" + APP; }
+
+          function renderChips(){
+            $("chips").innerHTML = GENRES.map(g => '<div class="chip '+(g===genre?"on":"")+'" onclick="pilihGenre(\''+g+'\')">'+esc(g)+'</div>').join("");
+          }
+          function itemHtml(t, i, src){
+            const isFav = favs.some(f => f.id === t.id);
+            const now = queue[idx] && queue[idx].id === t.id;
+            const bg = t.cover ? 'style="background-image:url(\''+esc(t.cover)+'\')"' : "";
+            return '<div class="item glass '+(now?"now":"")+'" onclick="putar(\''+src+'\','+i+')">'
+              + '<div class="cover" '+bg+'>'+(t.cover?"":"🎵")+'</div>'
+              + '<div class="meta"><div class="t">'+esc(t.title)+'</div><div class="a">'+esc(t.artist)+'</div></div>'
+              + '<div class="dur">'+fmt(t.dur)+'</div>'
+              + '<button class="heart" onclick="event.stopPropagation();fav(\''+src+'\','+i+')">'+(isFav?"❤️":"🤍")+'</button></div>';
+          }
+          let lists = { home: [], fav: [] };
+          function renderLists(){
+            $("list").innerHTML = lists.home.length ? lists.home.map((t,i)=>itemHtml(t,i,"home")).join("") : '<div class="empty">Gak ada lagu. Coba genre lain 🗿</div>';
+            lists.fav = favs;
+            $("favList").innerHTML = favs.length ? favs.map((t,i)=>itemHtml(t,i,"fav")).join("") : '<div class="empty">Belum ada favorit. Tekan 🤍 di lagu yang kamu suka 🗿</div>';
+          }
+
+          async function muat(){
+            $("list").innerHTML = '<div class="loading">Memuat lagu... 🎶</div>';
+            try{
+              const d = await api("/tracks/trending", genre==="Trending" ? {limit:30} : {limit:30, genre:genre});
+              lists.home = d.map(norm).filter(t=>t.ok);
+              $("judul").textContent = genre==="Trending" ? "🔥 Lagi Trending" : "🎵 " + genre;
+            }catch(e){ lists.home = []; $("list").innerHTML = '<div class="empty">Gagal memuat. Cek internet kamu ya 📶</div>'; return; }
+            renderLists();
+          }
+          function pilihGenre(g){ genre = g; renderChips(); muat(); }
+          async function cari(){
+            const q = $("q").value.trim();
+            if(!q) return pilihGenre("Trending");
+            $("list").innerHTML = '<div class="loading">Mencari... 🔍</div>';
+            try{
+              const d = await api("/tracks/search", {query:q, limit:30});
+              lists.home = d.map(norm).filter(t=>t.ok);
+              $("judul").textContent = "🔍 Hasil: " + q;
+              renderLists();
+            }catch(e){ $("list").innerHTML = '<div class="empty">Pencarian gagal 😢</div>'; }
+          }
+          $("q").addEventListener("keyup", e => { if(e.key==="Enter") cari(); });
+
+          function tab(n){
+            $("pageHome").style.display = n==="home" ? "block" : "none";
+            $("pageFav").style.display = n==="fav" ? "block" : "none";
+            $("nHome").classList.toggle("on", n==="home");
+            $("nFav").classList.toggle("on", n==="fav");
+            renderLists();
+          }
+
+          function putar(src, i){
+            queue = lists[src].slice();
+            idx = i;
+            muatLagu();
+          }
+          async function muatLagu(){
+            const t = queue[idx]; if(!t) return;
+            if(!HOST) await pickHost();
+            au.src = streamUrl(t);
+            au.play().catch(()=>{});
+            updateInfo();
+            $("mini").classList.add("show");
+            if("mediaSession" in navigator){
+              navigator.mediaSession.metadata = new MediaMetadata({ title:t.title, artist:t.artist, artwork: t.cover ? [{src:t.cover, sizes:"480x480", type:"image/jpeg"}] : [] });
+              navigator.mediaSession.setActionHandler("play", ()=>au.play());
+              navigator.mediaSession.setActionHandler("pause", ()=>au.pause());
+              navigator.mediaSession.setActionHandler("nexttrack", next);
+              navigator.mediaSession.setActionHandler("previoustrack", prev);
+            }
+            renderLists();
+          }
+          function setCover(el, t){
+            el.style.backgroundImage = t.cover ? "url('"+t.cover+"')" : "";
+            el.textContent = t.cover ? "" : "🎵";
+          }
+          function updateInfo(){
+            const t = queue[idx]; if(!t) return;
+            $("mT").textContent = t.title; $("mA").textContent = t.artist;
+            $("fT").textContent = t.title; $("fA").textContent = t.artist;
+            setCover($("mCover"), t); setCover($("disc"), t);
+            $("fHeart").textContent = favs.some(f=>f.id===t.id) ? "❤️" : "🤍";
+          }
+          function toggle(){ if(!au.src) return; au.paused ? au.play() : au.pause(); }
+          function next(){
+            if(!queue.length) return;
+            idx = shuf ? Math.floor(Math.random()*queue.length) : (idx+1) % queue.length;
+            muatLagu();
+          }
+          function prev(){
+            if(!queue.length) return;
+            if(au.currentTime > 4){ au.currentTime = 0; return; }
+            idx = (idx-1+queue.length) % queue.length;
+            muatLagu();
+          }
+          function toggleShuf(){ shuf=!shuf; $("bShuf").classList.toggle("on",shuf); toast(shuf?"Acak: nyala 🔀":"Acak: mati"); }
+          function toggleRep(){ rep=!rep; $("bRep").classList.toggle("on",rep); toast(rep?"Ulangi lagu: nyala 🔁":"Ulangi lagu: mati"); }
+
+          function fav(src, i){
+            const t = lists[src][i]; if(!t) return;
+            const k = favs.findIndex(f=>f.id===t.id);
+            if(k>=0){ favs.splice(k,1); toast("Dihapus dari favorit"); } else { favs.push(t); toast("Masuk favorit ❤️"); }
+            localStorage.setItem("rmFavs", JSON.stringify(favs));
+            renderLists(); updateInfo();
+          }
+          function favNow(){
+            const t = queue[idx]; if(!t) return;
+            const k = favs.findIndex(f=>f.id===t.id);
+            if(k>=0){ favs.splice(k,1); toast("Dihapus dari favorit"); } else { favs.push(t); toast("Masuk favorit ❤️"); }
+            localStorage.setItem("rmFavs", JSON.stringify(favs));
+            renderLists(); updateInfo();
+          }
+
+          function bukaFull(){ if(queue[idx]) $("full").classList.add("show"); }
+          function tutupFull(){ $("full").classList.remove("show"); }
+
+          au.addEventListener("play", ()=>{ $("mBtn").textContent="⏸"; $("bPlay").textContent="⏸"; $("disc").classList.add("play"); });
+          au.addEventListener("pause", ()=>{ $("mBtn").textContent="▶"; $("bPlay").textContent="▶"; $("disc").classList.remove("play"); });
+          au.addEventListener("timeupdate", ()=>{
+            const d = au.duration || (queue[idx] && queue[idx].dur) || 0;
+            const p = d ? (au.currentTime/d)*100 : 0;
+            $("mFill").style.width = p + "%";
+            if(!seeking){ $("seek").value = p; }
+            $("cur").textContent = fmt(au.currentTime); $("tot").textContent = fmt(d);
+          });
+          au.addEventListener("ended", ()=>{ if(rep){ au.currentTime=0; au.play(); } else next(); });
+          au.addEventListener("error", ()=>{ toast("Lagu gagal diputar, lanjut ke berikutnya 🗿"); setTimeout(next, 1200); });
+
+          let seeking = false;
+          const sk = $("seek");
+          sk.addEventListener("input", ()=>{ seeking = true; });
+          sk.addEventListener("change", ()=>{
+            const d = au.duration || (queue[idx] && queue[idx].dur) || 0;
+            au.currentTime = (sk.value/100) * d; seeking = false;
+          });
+          $("vol").addEventListener("input", e => { au.volume = e.target.value; });
+
+          renderChips();
+          renderLists();
+          muat();
+          </script>
+          </body>
+          </html>
+          GAME_EOF
+
+      - name: Siapkan Capacitor
+        run: |
+          npm init -y
+          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          npx cap init "Rigan Music" com.rigan.music --web-dir=www
+          npx cap add android
+          npx cap sync android
+
+      - name: Build APK
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          for i in 1 2 3 4 5; do
+            echo "Percobaan build ke-$i"
+            if ./gradlew assembleDebug --no-daemon --refresh-dependencies; then
+              exit 0
+            fi
+            echo "Gagal (kemungkinan Maven rate limit 429), tunggu 60 detik..."
+            sleep 60
+          done
+          exit 1
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk-rigan-music
+          path: android/app/build/outputs/apk/debug/app-debug.apk
